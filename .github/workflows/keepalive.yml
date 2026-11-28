@@ -1,0 +1,16 @@
+# Keeps the free Supabase project awake. Supabase pauses Free projects after about a week
+# with too little activity; this asks the database one tiny question twice a week.
+# The key below is the publishable key, which is public by design (it is also in index.html).
+name: Keep Supabase awake
+on:
+  schedule:
+    - cron: '17 2 * * 1,4'   # Mondays and Thursdays, 10:17 in Malaysia
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the database one tiny question
+        run: |
+          curl -fsS "https://ftcdzsnbtevipfmfdbmm.supabase.co/rest/v1/rpc/get_share?share_id=keepalive-check1" \
+            -H "apikey: sb_publishable_tEBqWCBbcHfLBBsCLwWeSw_2gBAc2sF"
