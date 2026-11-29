@@ -379,6 +379,9 @@ input[type=range]{width:100%;accent-color:var(--safe);min-height:32px}
 .viewer .frame img{width:100%;height:100%;object-fit:cover;display:block}
 @media (max-width:520px){.foot .links .link{padding:0 4px}}
 .who-card~.btns{margin-bottom:10px}
+/* Pollinations Connect: undo the page-wide button reset so it matches the other buttons */
+#connectSlot polli-connect button[data-intent]{min-height:44px;height:auto;padding:0 16px;gap:8px;border:1px solid var(--line2);border-radius:999px;font-size:15px}
+#connectSlot polli-connect button[data-intent]:hover{background:var(--panel2)}
 </style>
 </head>
 <body>
@@ -481,7 +484,7 @@ const CLOUD_KEY = 'sb_publishable_tEBqWCBbcHfLBBsCLwWeSw_2gBAc2sF';   // Publish
 const POLLI_APP_KEY = 'pk_C4OUDmFfiZ7XReR4';
 
 /* ================= config ================= */
-const VERSION = '3.1.1';
+const VERSION = '3.1.2';
 const FREE_IMG = 'https://image.pollinations.ai/prompt/';
 const FREE_TXT = 'https://text.pollinations.ai/openai';
 const GEN = 'https://gen.pollinations.ai';
@@ -2081,14 +2084,20 @@ function mountConnect() {
     seedConnect();
     slot.innerHTML = `<polli-connect app-key="${esc(POLLI_APP_KEY)}" budget="5" expiry="7" permissions="usage"></polli-connect>`;
     const el = slot.firstElementChild;
+    let held = null;   // the token the button last reported
     el.addEventListener('change', () => {
       const k = el.apiKey;
       if (k) {
-        if (k === KEY) return;
+        held = k;
+        // The same key, say one connected before 3.1.1: treat it as a connection from now on.
+        if (k === KEY) { if (S.keySrc !== 'connect') { setKey(k, true); S.keySrc = 'connect'; saveS(); refresh(); } return; }
         if (KEY && S.keySrc !== 'connect' && !polliBack) return;   // don't swap out a key the person pasted themselves
         // A connected key is capped at 5 pollen and 7 days, so keep it on this device until it ends.
         setKey(k, true); S.keySrc = 'connect'; saveS(); polliBack = false; toast('Connected to Pollinations'); refresh();
-      } else if (KEY && S.keySrc === 'connect') { setKey('', false); toast('Pollinations connection ended. Back to free mode.'); refresh(); }
+      } else {
+        const was = held; held = null;   // Disconnect: drop the key if it is the one the button held
+        if (KEY && (S.keySrc === 'connect' || KEY === was)) { setKey('', false); toast('Disconnected from Pollinations. Back to free mode.'); refresh(); }
+      }
     });
     // redraw Settings (key status, Remove key) once the button has finished its own update
     const refresh = () => setTimeout(() => { if (slot.isConnected) settingsSheet(); }, 60);
